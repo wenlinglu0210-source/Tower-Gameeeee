@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>守塔遊戲</title>
+<style>
+body { margin:0; background:#222; color:white; text-align:center; }
+canvas { background:#555; display:block; margin:auto; }
+</style>
+</head>
+<body>
+
+<h2>守塔遊戲</h2>
+💰金錢: <span id="money">100</span>
+❤️生命: <span id="life">10</span>
+
+<canvas id="game" width="600" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let money = 100;
+let life = 10;
+
+let towers = [];
+let enemies = [];
+
+// 🔥 複雜路線（折線）
+const path = [
+  {x:0,y:200},
+  {x:150,y:200},
+  {x:150,y:100},
+  {x:400,y:100},
+  {x:400,y:300},
+  {x:600,y:300}
+];
+
+// 產生敵人
+setInterval(()=>{
+  enemies.push({
+    x:path[0].x,
+    y:path[0].y,
+    hp:50,
+    pathIndex:0
+  });
+},2000);
+
+// 放塔
+canvas.onclick = (e)=>{
+  if(money < 20) return;
+  towers.push({
+    x:e.offsetX,
+    y:e.offsetY,
+    range:100   // 👉 範圍變大
+  });
+  money -= 20;
+};
+
+function update(){
+  enemies.forEach(e=>{
+    let target = path[e.pathIndex + 1];
+    if(!target) {
+      life--;
+      e.hp = 0;
+      return;
+    }
+
+    let dx = target.x - e.x;
+    let dy = target.y - e.y;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    if(dist < 2){
+      e.pathIndex++;
+    } else {
+      e.x += dx/dist;
+      e.y += dy/dist;
+    }
+  });
+
+  // 塔攻擊
+  towers.forEach(t=>{
+    enemies.forEach(e=>{
+      let dx = t.x - e.x;
+      let dy = t.y - e.y;
+      let dist = Math.sqrt(dx*dx+dy*dy);
+
+      if(dist < t.range && e.hp > 0){
+        e.hp -= 1;
+      }
+    });
+  });
+
+  enemies = enemies.filter(e=>{
+    if(e.hp <= 0){
+      money += 5;
+      return false;
+    }
+    return true;
+  });
+
+  document.getElementById("money").innerText = money;
+  document.getElementById("life").innerText = life;
+}
+
+function draw(){
+  ctx.clearRect(0,0,600,400);
+
+  // 畫路徑
+  ctx.strokeStyle = "yellow";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(path[0].x, path[0].y);
+  for(let i=1;i<path.length;i++){
+    ctx.lineTo(path[i].x, path[i].y);
+  }
+  ctx.stroke();
+
+  // 畫塔（變大🔥）
+  towers.forEach(t=>{
+    ctx.fillStyle = "red";
+    ctx.beginPath();
+    ctx.arc(t.x,t.y,15,0,Math.PI*2); // 👉 原本10 → 15
+    ctx.fill();
+  });
+
+  // 畫敵人
+  enemies.forEach(e=>{
+    ctx.fillStyle = "lime";
+    ctx.beginPath();
+    ctx.arc(e.x,e.y,8,0,Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
